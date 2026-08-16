@@ -152,7 +152,10 @@ func (s *Store) AddToWaitlist(windowID, reservationID string) int {
 }
 
 func (s *Store) GetWaitlist(windowID string) []string {
-	return s.waitlists[windowID]
+	list := s.waitlists[windowID]
+	out := make([]string, len(list))
+	copy(out, list)
+	return out
 }
 
 func (s *Store) RemoveFromWaitlist(windowID, reservationID string) {
