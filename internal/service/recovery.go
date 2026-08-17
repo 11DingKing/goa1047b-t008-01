@@ -91,7 +91,13 @@ func (s *RecoveryService) RescheduleFromWaitlist(fromWindowID string, toSlotID s
 	}
 
 	result := &RecoveryResult{}
-	for _, rid := range s.store.GetWaitlist(fromWindowID) {
+	// Snapshot the waitlist IDs before mutating: the loop calls
+	// RemoveFromWaitlist, which shifts the underlying slice. Ranging over the
+	// live slice would skip the successor of each processed entry and re-process
+	// others, so reservations would be dropped and/or counted twice. Iterating
+	// over a copy guarantees every queued reservation is handled exactly once.
+	waitlist := append([]string(nil), s.store.GetWaitlist(fromWindowID)...)
+	for _, rid := range waitlist {
 		r, ok := s.store.GetReservation(rid)
 		if !ok || r.Status != domain.ReservationQueued {
 			s.store.RemoveFromWaitlist(fromWindowID, rid)

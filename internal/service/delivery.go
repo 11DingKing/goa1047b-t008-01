@@ -217,7 +217,11 @@ func (s *DeliveryService) promoteWaitlistLocked(windowID string, slot *domain.Sl
 	if !ok {
 		return
 	}
-	for _, rid := range s.store.GetWaitlist(windowID) {
+	// Snapshot the waitlist before mutating: RemoveFromWaitlist shifts the
+	// underlying slice, so ranging over the live slice would skip and duplicate
+	// entries when more than one is promoted in a single pass.
+	waitlist := append([]string(nil), s.store.GetWaitlist(windowID)...)
+	for _, rid := range waitlist {
 		if !slot.CanBook(*window) {
 			break
 		}
